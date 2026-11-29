@@ -1,0 +1,99 @@
+syntax = "proto3";
+
+package trpc.dmp.PufferUpdateService;
+
+enum UpdateErrCode {
+	kUpdateSuccess = 0;
+	kUpdateInvalidProduct = 20001;
+	kUpdatePackageNotFound = 20002;
+	kUpdateGameIDNotFound = 20003;
+	kUpdateInvalidUpdateType = 20004;
+	kUpdateResLineNotFound = 20005;
+	kUpdateInvalidDolphinProductID = 20006;
+	kUpdateInvalidDolphinVersion = 20007;
+	kUpdateDolphinProductNotFound = 20008;
+	kUpdateDolphinAppVersionNotFound = 20009;
+	kUpdateDolphinResVersionNotFound = 20010;
+	kUpdateMethodUnknown = 20011;
+	kUpdateErrUnknown = 21001;
+}
+
+enum UpdateType {
+	kSeparateRes = 0;
+	kRes4DolphinApp = 1;
+	kRes4DolphinRes = 2;
+}
+
+enum PufferReqCmd {
+	kMethodUnknown = 0;
+	kMethodPufferUpdateReq = 1;
+}
+
+message UpdateCommInfo {
+	optional int32 seq = 1;
+	optional int64 gameid = 2;
+	optional int32 product_id = 3;
+	optional string resource_key = 4;
+	optional string business_data = 5;
+	optional .trpc.dmp.PufferUpdateService.UpdateType update_type = 6;
+	optional int32 dolphin_product_id = 7;
+	optional int64 dolphin_app_version = 8;
+	optional int64 dolphin_res_version = 9;
+}
+
+message VersionAttr {
+	optional bool audit = 1;
+	optional bool gray = 2;
+	optional bool normal = 3;
+}
+
+message ClientGrayInfo {
+	optional string user_id = 1;
+	optional string world_id = 2;
+}
+
+message ClientAuthInfo {
+	optional string user_id = 1;
+}
+
+message PufferUpdateReq {
+	optional .trpc.dmp.PufferUpdateService.UpdateCommInfo comm = 1;
+	optional string desc = 2;
+	optional int64 version = 3;
+	optional .trpc.dmp.PufferUpdateService.VersionAttr version_attr = 4;
+	optional .trpc.dmp.PufferUpdateService.ClientGrayInfo gray_info = 5;
+	optional .trpc.dmp.PufferUpdateService.ClientAuthInfo auth_info = 6;
+}
+
+message UpdateInfo {
+	optional string url = 1;
+	optional string md5 = 2;
+	optional string custom_str = 3;
+	optional string desc = 4;
+	optional int64 version = 5;
+	optional string url2 = 6;
+	optional string signature = 7;
+	optional bool enable_p2p = 8;
+	optional string rpath = 9;
+	optional string cdn_addr = 10;
+	optional string cdn_addr2 = 11;
+	optional string hs_cdn_addr = 12;
+	optional string hs_cdn_addr2 = 13;
+	optional string cdn_sign = 14;
+}
+
+message DownloadConfig {
+	optional int32 ConfigID = 1;
+	optional int32 PreferMode = 2;
+	optional int32 FallbackMode = 3;
+	optional int64 ExpectedHighSpeed = 4;
+	optional int64 HighSpeedMinSize = 5;
+}
+
+message PufferUpdateRsp {
+	optional .trpc.dmp.PufferUpdateService.UpdateErrCode result = 1;
+	optional .trpc.dmp.PufferUpdateService.UpdateCommInfo comm = 2;
+	optional .trpc.dmp.PufferUpdateService.UpdateInfo update_info = 3;
+	optional string app_id = 4;
+	repeated .trpc.dmp.PufferUpdateService.DownloadConfig download_config = 5;
+}

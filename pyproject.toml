@@ -1,0 +1,87 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pygcloud"
+dynamic = ["version"]
+description = 'Python implementations of GCloud services and file types.'
+readme = "README.md"
+requires-python = ">=3.14"
+license = "MIT"
+keywords = []
+authors = [
+  { name = "LukeFZ", email = "17146677+LukeFZ@users.noreply.github.com" },
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Programming Language :: Python",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: Implementation :: CPython",
+  "Programming Language :: Python :: Implementation :: PyPy",
+]
+dependencies = [
+  "bier >= 0.1.0",
+  "niquests",
+  "tqdm",
+  "rich",
+  "anyio[trio] >= 4.15.0",
+  "betterproto2[all] >= 0.10.0",
+  "pycryptodome",
+  "lz4",
+  "pydantic",
+]
+
+[project.urls]
+Documentation = "https://github.com/LukeFZ/pygcloud#readme"
+Issues = "https://github.com/LukeFZ/pygcloud/issues"
+Source = "https://github.com/LukeFZ/pygcloud"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.version]
+path = "src/pygcloud/__about__.py"
+
+[tool.hatch.envs.default]
+installer = "uv"
+
+[tool.hatch.envs.types]
+extra-dependencies = ["mypy>=1.0.0"]
+
+[tool.hatch.envs.types.scripts]
+check = "mypy --install-types --non-interactive {args:src/pygcloud tests}"
+
+[tool.hatch.build.hooks.protobuf]
+dependencies = [
+  "hatch-protobuf git+https://github.com/nanoporetech/hatch-protobuf",
+  "betterproto2_compiler",
+]
+generate_grpc = false
+generate_pyi = false
+generate_py = false
+output_path = "src/pygcloud/_proto"
+
+[[tool.hatch.build.hooks.protobuf.generators]]
+name = "python_betterproto2"
+outputs = ["{proto_path}/{proto_name}.py"]
+options = ["pydantic_dataclasses"]
+
+[tool.coverage.run]
+source_pkgs = ["pygcloud", "tests"]
+branch = true
+parallel = true
+omit = ["src/pygcloud/__about__.py"]
+
+[tool.coverage.paths]
+pygcloud = ["src/pygcloud", "*/pygcloud/src/pygcloud"]
+tests = ["tests", "*/pygcloud/tests"]
+
+[tool.coverage.report]
+exclude_lines = ["no cov", "if __name__ == .__main__.:", "if TYPE_CHECKING:"]
+
+[tool.ruff]
+lint.ignore = ["F722", "PYI042", "UP037"]
+
+[project.optional-dependencies]
+mitm = ["mitmproxy"]

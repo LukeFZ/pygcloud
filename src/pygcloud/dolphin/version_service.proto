@@ -1,0 +1,147 @@
+syntax = "proto3";
+
+package trpc.dmp.VersionUpdate;
+
+enum UpdateErrCode {
+	kUpdateSuccess = 0;
+	kUpdateInvalidProduct = 1;
+	kUpdatePackageLineNotFound = 2;
+	kUpdatePackageNotFound = 3;
+	kUpdatePackageNotSupportRollback = 4;
+	kUpdateGameIDNotFound = 5;
+	kUpdateGameIDNotSupplied = 6;
+	kUpdateMethodUnknown = 7;
+	kUpdateAuthNFailed = 8;
+	kUpdateAuthNInvalidRsp = 9;
+	kUpdateAuthNPermissionDenied = 10;
+	kUpdateAuthInvalidBkInfo = 11;
+	kUpdateAuthInvalidMsdkInfo = 12;
+	kUpdateGenCdnSigFailed = 13;
+	kUpdateClientIdentVerifyFailed = 14;
+	kUpdateVersionNotFound = 15;
+	kUpdateRequestExpired = 80;
+	kUpdateEmptyMoaToken = 99;
+	kUpdateErrUnknown = 100;
+}
+
+enum UpdateRequestType {
+	kUnknownUpdateReq = 0;
+	kUpdateReqStart = 1;
+	kUpdateReqGray = 2;
+}
+
+enum ProductType {
+	kUnknownProductType = 0;
+	kProductTypeApk = 1;
+	kProductTypeRes = 2;
+}
+
+enum UpdateResultType {
+	kUpdateTypeNot = 0;
+	kUpdateTypeOptional = 1;
+	kUpdateTypeForce = 2;
+}
+
+enum RequestCmd {
+	kMethodUnknown = 0;
+	kMethodReqVersionUpdate = 1;
+}
+
+message ClientGrayInfo {
+	optional string user_id = 1;
+	optional string world_id = 2;
+}
+
+message MsdkLoginInfo {
+	optional string token = 1;
+	optional int32 channel_id = 2;
+}
+
+message AppIdentInfo {
+	optional bytes token = 1;
+}
+
+message MoaInfo {
+	optional string token = 1;
+}
+
+message ClientAuthInfo {
+	optional string user_id = 1;
+	optional .trpc.dmp.VersionUpdate.MsdkLoginInfo msdk_info = 2;
+	optional .trpc.dmp.VersionUpdate.AppIdentInfo app_ident = 3;
+	optional .trpc.dmp.VersionUpdate.MoaInfo moa_info = 4;
+}
+
+message UpdateCommInfo {
+	optional int32 seq = 1;
+	optional int32 product_id = 2;
+	optional .trpc.dmp.VersionUpdate.ProductType product_type = 3;
+	optional .trpc.dmp.VersionUpdate.UpdateRequestType req_type = 4;
+	optional int64 apk_version = 5;
+	optional int64 res_version = 6;
+	optional int64 gameid = 7;
+	optional bool custom_cfg_on = 8;
+	optional string moa_token = 9;
+	optional .trpc.dmp.VersionUpdate.ClientAuthInfo auth_info = 10;
+}
+
+message ReqVersionUpdate {
+	optional .trpc.dmp.VersionUpdate.UpdateCommInfo comm_info = 1;
+	optional string desc_info = 2;
+	optional .trpc.dmp.VersionUpdate.ClientGrayInfo gray_info = 3;
+}
+
+message VersionAttr {
+	optional bool audit = 1;
+	optional bool gray = 2;
+	optional bool normal = 3;
+}
+
+message VersionPackageInfo {
+	optional int64 version = 1;
+	optional string name = 2;
+	optional string description = 3;
+	optional string http_url = 4;
+	optional string md5sum = 5;
+	optional string custom_str = 6;
+	optional .trpc.dmp.VersionUpdate.VersionAttr attr = 7;
+	optional bool enable_p2p = 8;
+	optional string custom_str2 = 9;
+	optional string url = 10;
+	optional string cdn_addr = 11;
+	optional string cdn_addr2 = 12;
+	optional string hs_cdn_addr = 13;
+	optional string hs_cdn_addr2 = 14;
+	optional string cdn_sign = 15;
+}
+
+message DownloadConfig {
+	optional int32 ConfigID = 1;
+	optional int32 PreferMode = 2;
+	optional int32 FallbackMode = 3;
+	optional int64 ExpectedHighSpeed = 4;
+	optional int64 HighSpeedMinSize = 5;
+}
+
+message VersionUpdateInfo {
+	optional .trpc.dmp.VersionUpdate.VersionPackageInfo package_info = 1;
+	optional .trpc.dmp.VersionUpdate.UpdateResultType update_type = 2;
+	optional bool verify_signature = 3;
+	repeated .trpc.dmp.VersionUpdate.DownloadConfig download_config = 4;
+}
+
+message CustomCfg {
+	optional int32 level = 1;
+	optional string cfg = 2;
+	optional int32 original_len = 3;
+}
+
+message ResVersionUpdate {
+	optional .trpc.dmp.VersionUpdate.UpdateErrCode result = 1;
+	optional .trpc.dmp.VersionUpdate.UpdateCommInfo comm_info = 2;
+	optional .trpc.dmp.VersionUpdate.VersionUpdateInfo update_info = 3;
+	optional int32 region_id = 4;
+	optional .trpc.dmp.VersionUpdate.CustomCfg custom_cfg = 5;
+	optional .trpc.dmp.VersionUpdate.VersionAttr src_attr = 6;
+	optional string app_id = 7;
+}
