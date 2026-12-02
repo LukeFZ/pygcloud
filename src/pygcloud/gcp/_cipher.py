@@ -1,12 +1,17 @@
 from Crypto.Cipher import AES
 
 from typing import ClassVar
-from abc import ABC
+from abc import ABC, abstractmethod
 
 
 class Cipher(ABC):
+    @abstractmethod
     def __init__(self, key: bytes): ...
+
+    @abstractmethod
     def encrypt(self, data: bytes) -> bytes: ...
+
+    @abstractmethod
     def decrypt(self, data: bytes) -> bytes: ...
 
 

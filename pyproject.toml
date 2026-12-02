@@ -54,7 +54,7 @@ check = "mypy --install-types --non-interactive {args:src/pygcloud tests}"
 
 [tool.hatch.build.hooks.protobuf]
 dependencies = [
-  "hatch-protobuf git+https://github.com/nanoporetech/hatch-protobuf",
+  "hatch-protobuf @ git+https://github.com/nanoporetech/hatch-protobuf",
   "betterproto2_compiler",
 ]
 generate_grpc = false

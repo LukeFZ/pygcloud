@@ -22,7 +22,6 @@ _IFS_CRYPTO_TABLE = _initialize_ifs_cryptography()
 
 def decrypt_ifs_block(data: bytes, seed: int) -> bytes:
     temp = 0xEEEEEEEE
-    data = data  # + b"\x00"
     decrypted = bytearray(data)
 
     aligned_len = len(data)

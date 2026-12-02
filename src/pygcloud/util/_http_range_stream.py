@@ -119,7 +119,7 @@ class HttpRangeStream(RawIOBase):
 
         buffer = bytearray(end_pos - pos)
         read_cnt = self.readinto(buffer)
-        return buffer[:read_cnt]
+        return bytes(buffer[:read_cnt])
 
     def readinto(self, buffer: Buffer) -> int | None:
         with memoryview(buffer).cast("B") as view:
