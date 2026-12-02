@@ -119,10 +119,23 @@ class UAPConnection(AbstractAsyncContextManager):
         if self._connection is not None:
             await self._connection.__aexit__(exc_type, exc_value, traceback)
 
-    async def _receive_command(self):
+    async def _receive_exactly(self, count: int) -> bytes:
         assert self._connection is not None
 
-        msg = await self._connection.receive(self._UAP_BASE_SIZE)
+        remaining = count
+        data = b""
+
+        while remaining != 0:
+            chunk = await self._connection.receive(remaining)
+            data += chunk
+            remaining -= len(chunk)
+
+        return data
+
+    async def _receive_command(self) -> UAPMessage:
+        assert self._connection is not None
+
+        msg = await self._receive_exactly(self._UAP_BASE_SIZE)
 
         base = UAPBase.from_bytes(msg, self._UAP_ENDIANNESS)
         if base.magic != self._UAP_MAGIC:
@@ -131,12 +144,12 @@ class UAPConnection(AbstractAsyncContextManager):
         header_data = msg
         remaining_header = base.head_length - self._UAP_BASE_SIZE
         if remaining_header != 0:
-            header_data += await self._connection.receive(remaining_header)
+            header_data += await self._receive_exactly(remaining_header)
 
         header = UAPHead.from_bytes(header_data, self._UAP_ENDIANNESS)
 
         data = (
-            await self._connection.receive(header.base.body_length)
+            await self._receive_exactly(header.base.body_length)
             if header.base.body_length > 0
             else b""
         )
@@ -144,7 +157,7 @@ class UAPConnection(AbstractAsyncContextManager):
         return UAPMessage(header, data)
 
     @staticmethod
-    def _compress_body(data: bytes, method: CompressionMethod):
+    def _compress_body(data: bytes, method: CompressionMethod) -> bytes:
         import zlib
         import lz4.block
 

@@ -143,10 +143,23 @@ class GCloudGCPConnection(AbstractAsyncContextManager):
         if self._connection is not None:
             await self._connection.__aexit__(exc_type, exc_value, traceback)
 
+    async def _receive_exactly(self, count: int) -> bytes:
+        assert self._connection is not None
+
+        remaining = count
+        data = b""
+
+        while remaining != 0:
+            chunk = await self._connection.receive(remaining)
+            data += chunk
+            remaining -= len(chunk)
+
+        return data
+
     async def _receive_message(self):
         assert self._connection is not None
 
-        header_part = await self._connection.receive(5)
+        header_part = await self._receive_exactly(5)
         with EndianedBytesIO(header_part, GCPMessage.ENDIANNESS) as reader:
             tlv_magic = reader.read_u8()
             assert tlv_magic == 0xAA or tlv_magic == 0x55, (
@@ -157,12 +170,12 @@ class GCloudGCPConnection(AbstractAsyncContextManager):
         header_data = header_part
         remaining_header_size = header_size - len(header_part)
         if remaining_header_size != 0:
-            header_data += await self._connection.receive(remaining_header_size)
+            header_data += await self._receive_exactly(remaining_header_size)
 
         header = _tlv_structs.GCPHead.from_bytes(header_data, GCPMessage.ENDIANNESS)
         body = None
         if header.base.body_len != 0:
-            body = await self._connection.receive(header.base.body_len)
+            body = await self._receive_exactly(header.base.body_len)
 
         msg = GCPMessage(False, header, body, None)
         return self._process_message(msg)
