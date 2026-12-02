@@ -1,0 +1,92 @@
+syntax = "proto3";
+
+package trpc.dmp.DirService;
+
+enum UpdateErrCode {
+  kSuccess = 0;
+  kInvalidGameID = 1;
+  kOpenIDNoPermission = 2;
+  kPlatformNotFound = 3;
+  kLeafNotFound = 4;
+  kOpenIDsInvalid = 5;
+  kFriendsDisabled = 6;
+  kConcurrentExceed = 7;
+  kMsdkRetInvalidJson = 8;
+  kRequestMsdkFailed = 9;
+  kRequestAccFailed = 10;
+  kAccDisabled = 11;
+  kPlatformIDNotSupplied = 12;
+  kLeafIDNotSupplied = 13;
+  kInvalidUserId = 21;
+  kDBTimeout = 22;
+  kDBError = 23;
+  kInvalidUserIdList = 24;
+  kInvalidUserList = 25;
+  kSnsDisabled = 26;
+  kMethodUnknownError = 100;
+  kSystemError = 101;
+  kClientErrorBase = 10000;
+}
+
+enum RequestCmd {
+  kMethodUnknown = 0;
+  kMethodGetSvrDirTreeAll = 1;
+  kMethodGetSvrDirTreeByID = 2;
+  kMethodGetSvrByIDs = 3;
+  kMethodGetAccountBatch = 4;
+}
+
+message AccountDirInfo {
+  optional string openid = 1;
+  optional int32 tree_id = 2;
+  optional int32 leaf_id = 3;
+  optional int64 login_time = 4;
+  optional int64 role_id = 5;
+  optional int32 role_level = 6;
+  optional string role_name = 7;
+  optional string user_data = 8;
+}
+
+message SingleDirTree {
+  optional int32 node_count = 1;
+  optional bytes tree_bin = 2;
+  repeated .trpc.dmp.DirService.AccountDirInfo account_info = 3;
+}
+
+message DirTreeReq {
+  optional int32 platform_id = 1;
+}
+
+message DirLeafReq {
+  optional int32 platform_id = 1;
+  optional int32 leaf_id = 2;
+}
+
+message AccBatchReq {
+  optional int32 platform_id = 1;
+  repeated string openid_list = 2;
+}
+
+message AccBatchRes {
+  repeated .trpc.dmp.DirService.AccountDirInfo account_info = 1;
+}
+
+message DirServiceReq {
+  optional int64 gameid = 1;
+  optional string openid = 2;
+  optional int64 async_id = 3;
+  optional .trpc.dmp.DirService.DirTreeReq req_tree = 4;
+  optional .trpc.dmp.DirService.DirLeafReq req_leaf = 5;
+  optional .trpc.dmp.DirService.AccBatchReq req_acc_batch = 6;
+}
+
+message DirServiceResult {
+  optional int32 result = 1;
+  optional string reason = 2;
+  optional int32 cmd = 3;
+  optional string app_id = 4;
+  repeated .trpc.dmp.DirService.SingleDirTree trees = 5;
+  optional int64 expire_time = 7;
+  optional int64 async_id = 8;
+  repeated .trpc.dmp.DirService.AccountDirInfo account_list = 9;
+}
