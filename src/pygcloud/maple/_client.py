@@ -1,3 +1,4 @@
+from bier.EndianedBinaryIO import EndianedBytesIO
 from types import TracebackType
 from typing import Self
 from contextlib import AbstractAsyncContextManager
@@ -11,7 +12,9 @@ from .._proto.trpc.dmp.DirService import (
     RequestCmd,
     DirLeafReq,
     AccBatchReq,
+    SingleDirTree,
 )
+from ._tree import TreeNodeEntry
 
 
 class MapleClient(AbstractAsyncContextManager):
@@ -105,3 +108,9 @@ class MapleClient(AbstractAsyncContextManager):
             ),
             RequestCmd.kMethodGetAccountBatch,
         )
+
+    @staticmethod
+    def parse_tree(tree: SingleDirTree) -> list[TreeNodeEntry]:
+        assert tree.node_count is not None and tree.tree_bin is not None
+        with EndianedBytesIO(tree.tree_bin, ">") as reader:
+            return [TreeNodeEntry.read_from(reader) for _ in range(tree.node_count)]
