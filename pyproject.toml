@@ -85,3 +85,6 @@ lint.ignore = ["F722", "PYI042", "UP037"]
 
 [project.optional-dependencies]
 mitm = ["mitmproxy"]
+
+[tool.ty.analysis]
+return-type-inference = "always"
