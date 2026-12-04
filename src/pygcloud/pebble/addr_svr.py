@@ -1,6 +1,4 @@
-from pygcloud.pebble._serialization import (
-    PebbleSerializable,
-)
+from pygcloud.pebble._serialization import PebbleSerializable, PebbleMetadata
 from bier.serialization import i64, i32
 from dataclasses import dataclass
 
@@ -13,40 +11,35 @@ else:
 
 from ._service import PebbleService
 
-# ruff: disable[F821]
-
 
 @dataclass(slots=True)
 class ReqQueryAddrInfo(PebbleSerializable):
-    game_id: custom[i64, {"field_id": 1}]
-    unit_id: custom[i64, {"field_id": 2}]
-    service_name: custom[str, {"field_id": 3}]
+    game_id: custom[i64, PebbleMetadata(field_id=1)]
+    unit_id: custom[i64, PebbleMetadata(field_id=2)]
+    service_name: custom[str, PebbleMetadata(field_id=3)]
 
 
 @dataclass(slots=True)
 class QueryAddrInfo_args(PebbleSerializable):
-    req: custom[ReqQueryAddrInfo, {"field_id": 1}]
+    req: custom[ReqQueryAddrInfo, PebbleMetadata(field_id=1)]
 
 
 @dataclass(slots=True)
 class AddressInfo(PebbleSerializable):
-    ip: custom[str, {"field_id": 1}]
-    port: custom[i32, {"field_id": 2}]
+    ip: custom[str, PebbleMetadata(field_id=1)]
+    port: custom[i32, PebbleMetadata(field_id=2)]
 
 
 @dataclass(slots=True)
 class RspQueryAddrInfo(PebbleSerializable):
-    result: custom[i32, {"field_id": 1}]
-    reason: custom[str, {"field_id": 2}]
-    addr_info: custom[list[AddressInfo], {"field_id": 3}]
+    result: custom[i32, PebbleMetadata(field_id=1)]
+    reason: custom[str, PebbleMetadata(field_id=2)]
+    addr_info: custom[list[AddressInfo], PebbleMetadata(field_id=3)]
 
 
 @dataclass(slots=True)
 class QueryAddrInfo_result(PebbleSerializable):
-    success: custom[RspQueryAddrInfo | None, {"field_id": 0}]
-
-
-# ruff: enable[F821]
+    success: custom[RspQueryAddrInfo | None, PebbleMetadata(field_id=0)]
 
 
 class AddressService(PebbleService):

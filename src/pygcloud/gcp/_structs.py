@@ -1,5 +1,3 @@
-# ruff: disable[F821]
-
 from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from enum import Enum
@@ -19,7 +17,12 @@ from bier.serialization import (
     static_length,
 )
 
-from ..tdr import TDRBinarySerializable, TDROneofBinarySerializable, tdr_str
+from ..tdr import (
+    TDRBinarySerializable,
+    TDROneofBinarySerializable,
+    tdr_str,
+    TDRMetadata,
+)
 
 
 class TGCPCmd(u16, Enum):
@@ -43,7 +46,7 @@ class TGCPCmd(u16, Enum):
 @dataclass(slots=True)
 class TGCPBase(TDRBinarySerializable):
     magic: u16
-    head_version: custom[u16, {"is_version": True}]
+    head_version: custom[u16, TDRMetadata(is_version=True)]
     body_version: u16
     command: TGCPCmd
     encrypted: u8
@@ -66,22 +69,22 @@ class TSF4GEncDHInfo(TDRBinarySerializable):
 
 @dataclass(slots=True)
 class TGCPKeyReq(TDROneofBinarySerializable):
-    raw: custom[TSF4GRawDHReq | None, {"field_id": 3}] = None
-    enc: custom[TSF4GEncDHInfo | None, {"field_id": 4}] = None
+    raw: custom[TSF4GRawDHReq | None, TDRMetadata(field_id=3)] = None
+    enc: custom[TSF4GEncDHInfo | None, TDRMetadata(field_id=4)] = None
 
 
 @dataclass(slots=True)
 class TSF4GIDValue(TDROneofBinarySerializable):
-    as_uint: custom[u32 | None, {"field_id": 1}] = None
-    as_ulong: custom[u64 | None, {"field_id": 2}] = None
-    as_string: custom[tdr_str | None, {"field_id": 3}] = None
+    as_uint: custom[u32 | None, TDRMetadata(field_id=1)] = None
+    as_ulong: custom[u64 | None, TDRMetadata(field_id=2)] = None
+    as_string: custom[tdr_str | None, TDRMetadata(field_id=3)] = None
 
 
 @dataclass(slots=True)
 class TSF4GAccount(TDRBinarySerializable):
     type: u16
     format: u8
-    value: custom[TSF4GIDValue, {"selector_name": "format"}]
+    value: custom[TSF4GIDValue, TDRMetadata(selector_name="format")]
     uid: u64
 
 
@@ -145,25 +148,27 @@ class SpecifyNameDataRouteInfo(TDRBinarySerializable):
 
 @dataclass(slots=True)
 class TGCPRouteInfo(TDROneofBinarySerializable):
-    zone_route_info: custom[SpecifyZoneRouteInfo | None, {"field_id": 1}] = None
-    server_route_info: custom[SpecifyServerRouteInfo | None, {"field_id": 2}] = None
-    name_route_info: custom[SpecifyNameRouteInfo | None, {"field_id": 5}] = None
-    name_data_route_info: custom[SpecifyNameDataRouteInfo | None, {"field_id": 6}] = (
-        None
-    )
+    zone_route_info: custom[SpecifyZoneRouteInfo | None, TDRMetadata(field_id=1)] = None
+    server_route_info: custom[
+        SpecifyServerRouteInfo | None, TDRMetadata(field_id=2)
+    ] = None
+    name_route_info: custom[SpecifyNameRouteInfo | None, TDRMetadata(field_id=5)] = None
+    name_data_route_info: custom[
+        SpecifyNameDataRouteInfo | None, TDRMetadata(field_id=6)
+    ] = None
 
 
 @dataclass(slots=True)
 class TSF4GSmallAccount(TDRBinarySerializable):
     type: u16
     format: u8
-    value: custom[TSF4GIDValue, {"selector_name": "format"}]
+    value: custom[TSF4GIDValue, TDRMetadata(selector_name="format")]
 
 
 @dataclass(slots=True)
 class TGCPSynHead(TDRBinarySerializable):
     key_method: u8
-    key_info: custom[TGCPKeyReq, {"selector_name": "key_method"}]
+    key_info: custom[TGCPKeyReq, TDRMetadata(selector_name="key_method")]
     enc_method: u8
     service_id: u32
     client_type: i32
@@ -176,7 +181,7 @@ class TGCPSynHead(TDRBinarySerializable):
     auth_req_info: TGCPAuthReqBody
     support_compress_method_list: u8
     route_flag: u8
-    route_info: custom[TGCPRouteInfo, {"selector_name": "route_flag"}]
+    route_info: custom[TGCPRouteInfo, TDRMetadata(selector_name="route_flag")]
     reserved: u32
     ctrace_id: custom[str, prefixed_length[u16]]
 
@@ -193,15 +198,15 @@ class TSF4GRawDHRsp(TDRBinarySerializable):
 
 @dataclass(slots=True)
 class TGCPKeyRsp(TDROneofBinarySerializable):
-    key: custom[TSF4GKey | None, {"field_id": 2}] = None
-    raw: custom[TSF4GRawDHRsp | None, {"field_id": 3}] = None
-    enc: custom[TSF4GEncDHInfo | None, {"field_id": 4}] = None
+    key: custom[TSF4GKey | None, TDRMetadata(field_id=2)] = None
+    raw: custom[TSF4GRawDHRsp | None, TDRMetadata(field_id=3)] = None
+    enc: custom[TSF4GEncDHInfo | None, TDRMetadata(field_id=4)] = None
 
 
 @dataclass(slots=True)
 class TGCPAckHead(TDRBinarySerializable):
     key_method: u8
-    key_info: custom[TGCPKeyRsp, {"selector_name": "key_method"}]
+    key_info: custom[TGCPKeyRsp, TDRMetadata(selector_name="key_method")]
     compress_method: u8
     compress_limit: u32
     reserved: u32
@@ -212,7 +217,7 @@ class TGCPDataHead(TDRBinarySerializable):
     compress_flag: u8
     allow_lost: u8
     route_flag: u8
-    route_info: custom[TGCPRouteInfo, {"selector_name": "route_flag"}]
+    route_info: custom[TGCPRouteInfo, TDRMetadata(selector_name="route_flag")]
     msg_splitter: custom[list[u16], prefixed_length[u8]]
 
 
@@ -236,21 +241,21 @@ class TGCPHeartBeatHead(TDRBinarySerializable):
 
 @dataclass(slots=True)
 class TGCPExtHead(TDROneofBinarySerializable):
-    syn: custom[TGCPSynHead | None, {"field_id": TGCPCmd.SYN}] = None
-    ack: custom[TGCPAckHead | None, {"field_id": TGCPCmd.ACK}] = None
-    data: custom[TGCPDataHead | None, {"field_id": TGCPCmd.DATA}] = None
-    trans_data: custom[TGCPTransDataHead | None, {"field_id": TGCPCmd.TRANS_DATA}] = (
-        None
-    )
-    heart_beat: custom[TGCPHeartBeatHead | None, {"field_id": TGCPCmd.HEART_BEAT}] = (
-        None
-    )
+    syn: custom[TGCPSynHead | None, TDRMetadata(field_id=TGCPCmd.SYN)] = None
+    ack: custom[TGCPAckHead | None, TDRMetadata(field_id=TGCPCmd.ACK)] = None
+    data: custom[TGCPDataHead | None, TDRMetadata(field_id=TGCPCmd.DATA)] = None
+    trans_data: custom[
+        TGCPTransDataHead | None, TDRMetadata(field_id=TGCPCmd.TRANS_DATA)
+    ] = None
+    heart_beat: custom[
+        TGCPHeartBeatHead | None, TDRMetadata(field_id=TGCPCmd.HEART_BEAT)
+    ] = None
 
 
 @dataclass(slots=True)
 class TGCPHead(TDRBinarySerializable):
     base: TGCPBase
-    extend: custom[TGCPExtHead, {"selector_name": "base.command"}]
+    extend: custom[TGCPExtHead, TDRMetadata(selector_name="base.command")]
 
 
 @dataclass(slots=True)
@@ -323,21 +328,26 @@ class TGCPWaitBody(TDRBinarySerializable):
 
 @dataclass(slots=True)
 class TGCPBody(TDROneofBinarySerializable):
-    ack: custom[TGCPAckBody | None, {"field_id": TGCPCmd.ACK}] = None
-    auth_req: custom[TGCPAuthReqBody | None, {"field_id": TGCPCmd.AUTH_REQ}] = None
-    auth_rsp: custom[TGCPAuthRspBody | None, {"field_id": TGCPCmd.AUTH_RESP}] = None
-    wait: custom[TGCPWaitBody | None, {"field_id": TGCPCmd.WAIT}] = None
-    cstop: custom[TGCPCStopBody | None, {"field_id": TGCPCmd.CSTOP}] = None
-    sstop: custom[TGCPSStopBody | None, {"field_id": TGCPCmd.SSTOP}] = None
-    bingo: custom[TGCPBingoBody | None, {"field_id": TGCPCmd.BINGO}] = None
+    ack: custom[TGCPAckBody | None, TDRMetadata(field_id=TGCPCmd.ACK)] = None
+    auth_req: custom[TGCPAuthReqBody | None, TDRMetadata(field_id=TGCPCmd.AUTH_REQ)] = (
+        None
+    )
+    auth_rsp: custom[
+        TGCPAuthRspBody | None, TDRMetadata(field_id=TGCPCmd.AUTH_RESP)
+    ] = None
+    wait: custom[TGCPWaitBody | None, TDRMetadata(field_id=TGCPCmd.WAIT)] = None
+    cstop: custom[TGCPCStopBody | None, TDRMetadata(field_id=TGCPCmd.CSTOP)] = None
+    sstop: custom[TGCPSStopBody | None, TDRMetadata(field_id=TGCPCmd.SSTOP)] = None
+    bingo: custom[TGCPBingoBody | None, TDRMetadata(field_id=TGCPCmd.BINGO)] = None
     auth_refresh_req: custom[
-        TGCPAuthRefreshReq | None, {"field_id": TGCPCmd.AUTH_REFRESH_REQ}
+        TGCPAuthRefreshReq | None, TDRMetadata(field_id=TGCPCmd.AUTH_REFRESH_REQ)
     ] = None
     auth_refresh_notify: custom[
-        TGCPAuthRefreshNotifyBody | None, {"field_id": TGCPCmd.AUTH_REFRESH_NOTIFY}
+        TGCPAuthRefreshNotifyBody | None,
+        TDRMetadata(field_id=TGCPCmd.AUTH_REFRESH_NOTIFY),
     ] = None
     route_change: custom[
-        TGCPRouteChangeBody | None, {"field_id": TGCPCmd.ROUTE_CHANGE}
+        TGCPRouteChangeBody | None, TDRMetadata(field_id=TGCPCmd.ROUTE_CHANGE)
     ] = None
 
 

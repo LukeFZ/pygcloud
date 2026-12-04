@@ -1,5 +1,3 @@
-# ruff: disable[F821]
-
 from bier.serialization import (
     u8,
     u16,
@@ -18,7 +16,7 @@ if TYPE_CHECKING:
 else:
     from bier.serialization import custom
 
-from ..tdr import TDRBinarySerializable, TDROneofBinarySerializable
+from ..tdr import TDRBinarySerializable, TDROneofBinarySerializable, TDRMetadata
 
 
 class UAPCommand(u16, Enum):
@@ -90,7 +88,7 @@ type null_terminated_string = Annotated[str, NullTerminatedStringNode]
 
 @dataclass(slots=True)
 class UAPKeyReq(TDROneofBinarySerializable):
-    key: custom[bytes | None, prefixed_length[u8], {"field_id": 1}] = None
+    key: custom[bytes | None, prefixed_length[u8], TDRMetadata(field_id=1)] = None
 
 
 @dataclass(slots=True)
@@ -102,13 +100,13 @@ class UAPAccount(TDRBinarySerializable):
 @dataclass(slots=True)
 class UAPSynHead(TDRBinarySerializable):
     key_method: u8
-    key: custom[UAPKeyReq, {"selector_name": "key_method"}]
+    key: custom[UAPKeyReq, TDRMetadata(selector_name="key_method")]
     game_id: u64
     client_type: PlatformID
     account: UAPAccount
     reserved0: u32
     reserved1: u32
-    client_data: custom[null_terminated_string | None, {"version": 2}] = None
+    client_data: custom[null_terminated_string | None, TDRMetadata(version=2)] = None
 
 
 @dataclass(slots=True)
@@ -132,11 +130,11 @@ class UAPSpecifyNameDataRouteInfo(TDRBinarySerializable):
 
 @dataclass(slots=True)
 class UAPRouteInfo(TDROneofBinarySerializable):
-    specify_id: custom[UAPSpecifyIdRouteInfo | None, {"field_id": 1}] = None
-    specify_name: custom[UAPSpecifyNameRouteInfo | None, {"field_id": 2}] = None
-    specify_name_data: custom[UAPSpecifyNameDataRouteInfo | None, {"field_id": 3}] = (
-        None
-    )
+    specify_id: custom[UAPSpecifyIdRouteInfo | None, TDRMetadata(field_id=1)] = None
+    specify_name: custom[UAPSpecifyNameRouteInfo | None, TDRMetadata(field_id=2)] = None
+    specify_name_data: custom[
+        UAPSpecifyNameDataRouteInfo | None, TDRMetadata(field_id=3)
+    ] = None
 
 
 @dataclass(slots=True)
@@ -153,7 +151,7 @@ class UAPExtInfo(TDRBinarySerializable):
 @dataclass(slots=True)
 class UAPAckHead(TDRBinarySerializable):
     key_method: u8
-    key: custom[UAPKeyReq, {"selector_name": "key_method"}]
+    key: custom[UAPKeyReq, TDRMetadata(selector_name="key_method")]
     enc_method: u8
     compress_method: CompressionMethod
     compress_limit: u32
@@ -161,7 +159,7 @@ class UAPAckHead(TDRBinarySerializable):
     heartbeat_interval: u16
     service_id_list: UAPServiceIdList
     reserved0: u32
-    ext_info: custom[UAPExtInfo | None, {"version": 2}] = None
+    ext_info: custom[UAPExtInfo | None, TDRMetadata(version=2)] = None
 
 
 @dataclass(slots=True)
@@ -169,8 +167,8 @@ class UAPDataUpHead(TDRBinarySerializable):
     command_id: u32
     async_id: u64
     route_flag: u8
-    route_info: custom[UAPRouteInfo, {"selector_name": "route_flag"}]
-    game_token: custom[null_terminated_string | None, {"version": 2}] = None
+    route_info: custom[UAPRouteInfo, TDRMetadata(selector_name="route_flag")]
+    game_token: custom[null_terminated_string | None, TDRMetadata(version=2)] = None
 
 
 @dataclass(slots=True)
@@ -178,7 +176,7 @@ class UAPDataDownHead(TDRBinarySerializable):
     command_id: u32
     async_id: u64
     route_flag: u8
-    route_info: custom[UAPRouteInfo, {"selector_name": "route_flag"}]
+    route_info: custom[UAPRouteInfo, TDRMetadata(selector_name="route_flag")]
 
 
 @dataclass(slots=True)
@@ -206,21 +204,25 @@ class UAPHeartbeatHead(TDRBinarySerializable):
 
 @dataclass(slots=True)
 class UAPExtHead(TDROneofBinarySerializable):
-    syn: custom[UAPSynHead | None, {"field_id": UAPCommand.SYN}] = None
-    ack: custom[UAPAckHead | None, {"field_id": UAPCommand.ACK}] = None
-    data_up: custom[UAPDataUpHead | None, {"field_id": UAPCommand.DATA_UP}] = None
-    data_down: custom[UAPDataDownHead | None, {"field_id": UAPCommand.DATA_DOWN}] = None
-    cstop: custom[UAPCStopHead | None, {"field_id": UAPCommand.CSTOP}] = None
-    sstop: custom[UAPSStopHead | None, {"field_id": UAPCommand.SSTOP}] = None
-    heartbeat: custom[UAPHeartbeatHead | None, {"field_id": UAPCommand.HEARTBEAT}] = (
+    syn: custom[UAPSynHead | None, TDRMetadata(field_id=UAPCommand.SYN)] = None
+    ack: custom[UAPAckHead | None, TDRMetadata(field_id=UAPCommand.ACK)] = None
+    data_up: custom[UAPDataUpHead | None, TDRMetadata(field_id=UAPCommand.DATA_UP)] = (
         None
     )
+    data_down: custom[
+        UAPDataDownHead | None, TDRMetadata(field_id=UAPCommand.DATA_DOWN)
+    ] = None
+    cstop: custom[UAPCStopHead | None, TDRMetadata(field_id=UAPCommand.CSTOP)] = None
+    sstop: custom[UAPSStopHead | None, TDRMetadata(field_id=UAPCommand.SSTOP)] = None
+    heartbeat: custom[
+        UAPHeartbeatHead | None, TDRMetadata(field_id=UAPCommand.HEARTBEAT)
+    ] = None
 
 
 @dataclass(slots=True)
 class UAPBase(TDRBinarySerializable):
     magic: u16
-    version: custom[u16, {"is_version": True}]
+    version: custom[u16, TDRMetadata(is_version=True)]
     command: UAPCommand
     enc_flag: u8
     compress_flag: u8
@@ -231,4 +233,4 @@ class UAPBase(TDRBinarySerializable):
 @dataclass(slots=True)
 class UAPHead(TDRBinarySerializable):
     base: UAPBase
-    ext: custom[UAPExtHead, {"selector_name": "base.command"}]
+    ext: custom[UAPExtHead, TDRMetadata(selector_name="base.command")]

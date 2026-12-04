@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 else:
     from bier.serialization import custom
 
-from ._serialization import PebbleSerializable
+from ._serialization import PebbleSerializable, PebbleMetadata
 from ..util import Counter, FutureStorage
 
 
@@ -42,15 +42,9 @@ class ExceptionType(i32, Enum):
     UNSUPPORTED_CLIENT_TYPE = 10  # unused?
 
 
-# ruff: disable[F821]
-
-
 class ApplicationException(PebbleSerializable):
-    message: custom[str, {"field_id": 1}]
-    type: custom[ExceptionType, {"field_id": 2}]
-
-
-# ruff: enable[F821]
+    message: custom[str, PebbleMetadata(field_id=1)]
+    type: custom[ExceptionType, PebbleMetadata(field_id=2)]
 
 
 class MessageType(u8, Enum):

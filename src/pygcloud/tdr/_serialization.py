@@ -78,7 +78,7 @@ class TDRSettings:
 
 
 class TDRMetadata(TypedDict):
-    field_id: int
+    field_id: NotRequired[int]
     version: NotRequired[int]
     selector_name: NotRequired[str]
     is_version: NotRequired[bool]

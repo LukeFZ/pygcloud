@@ -4,10 +4,12 @@ from ._serialization import (
     TDROneofBinarySerializable,
     tdr_bytes,
     tdr_str,
+    TDRMetadata,
 )
 
 __all__ = [
     "TDRBinarySerializable",
+    "TDRMetadata",
     "TDROneofBinarySerializable",
     "TDRTLVBinarySerializable",
     "tdr_bytes",
