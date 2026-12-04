@@ -1,3 +1,4 @@
+from typing import TypedDict, NotRequired, cast
 from enum import Enum
 from dataclasses import dataclass
 
@@ -63,14 +64,19 @@ class FieldType(u8, Enum):
     LIST = 15
 
 
+class PebbleMetadata(TypedDict):
+    field_id: int
+    is_set: NotRequired[bool]
+
+
 @dataclass(frozen=True)
 class PebbleNode[T](ClassNode[T]):
     @staticmethod
-    def _read_field_type(reader: EndianedReaderIOBase):
+    def _read_field_type(reader: EndianedReaderIOBase) -> FieldType:
         return FieldType(reader.read_u8())
 
     @classmethod
-    def _read_field_header(cls, reader: EndianedReaderIOBase):
+    def _read_field_header(cls, reader: EndianedReaderIOBase) -> tuple[FieldType, int]:
         field_type = cls._read_field_type(reader)
         if field_type == FieldType.STOP:
             return field_type, 0
@@ -79,7 +85,7 @@ class PebbleNode[T](ClassNode[T]):
         return field_type, field_id
 
     @classmethod
-    def _get_type_for_node(cls, node: TypeNode):
+    def _get_type_for_node(cls, node: TypeNode) -> FieldType:
         match node:
             case U8Node() | I8Node():
                 return FieldType.I8
@@ -161,8 +167,12 @@ class PebbleNode[T](ClassNode[T]):
             case _:
                 assert False, field_type
 
-    def read_from(self, reader: EndianedReaderIOBase, context: SerializationContext):
-        members = {x.metadata["field_id"]: x for x in self.members}
+    def read_from(
+        self, reader: EndianedReaderIOBase, context: SerializationContext
+    ) -> T:
+        members = {
+            cast(PebbleMetadata, x.metadata)["field_id"]: x for x in self.members
+        }
 
         read_context = context.fork(state={})
 
@@ -173,7 +183,7 @@ class PebbleNode[T](ClassNode[T]):
 
             member = members[field_id]
             member_type = self._get_type_for_node(member.node)
-            if member.metadata.get("is_set", False):
+            if cast(PebbleMetadata, member.metadata).get("is_set", False):
                 assert member_type == FieldType.LIST, member_type
                 member_type = FieldType.SET
 
@@ -196,13 +206,13 @@ class PebbleNode[T](ClassNode[T]):
         return self.call(read_context.state)
 
     @staticmethod
-    def _write_field_type(writer: EndianedWriterIOBase, value: FieldType):
+    def _write_field_type(writer: EndianedWriterIOBase, value: FieldType) -> int:
         return writer.write_u8(value.value)
 
     @classmethod
     def _write_field_header(
         cls, writer: EndianedWriterIOBase, field_type: FieldType, field_id: int | None
-    ):
+    ) -> int:
         size = 0
 
         size += cls._write_field_type(writer, field_type)
@@ -219,7 +229,7 @@ class PebbleNode[T](ClassNode[T]):
         field_type: FieldType,
         field_node: TypeNode,
         field_value,
-    ):
+    ) -> int:
         match field_type:
             case FieldType.BOOL:
                 return writer.write_bool(field_value)
@@ -282,8 +292,10 @@ class PebbleNode[T](ClassNode[T]):
 
     def write_to(
         self, value: T, writer: EndianedWriterIOBase, context: SerializationContext
-    ):
-        members = {x.metadata["field_id"]: x for x in self.members}
+    ) -> int:
+        members = {
+            cast(PebbleMetadata, x.metadata)["field_id"]: x for x in self.members
+        }
 
         write_context = context.fork(state=value)
         size = 0

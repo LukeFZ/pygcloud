@@ -1,6 +1,6 @@
 from enum import Enum
 from dataclasses import dataclass
-from typing import ClassVar, Literal
+from typing import ClassVar, Literal, TypedDict, cast, NotRequired
 
 from bier.serialization import (
     varint,
@@ -77,6 +77,13 @@ class TDRSettings:
     VERSION: ClassVar[str] = "__tdr_version"
 
 
+class TDRMetadata(TypedDict):
+    field_id: int
+    version: NotRequired[int]
+    selector_name: NotRequired[str]
+    is_version: NotRequired[bool]
+
+
 @dataclass(frozen=True)
 class TDRClassNode[T](ClassNode[T]):
     _MAGIC_VARINT: ClassVar[int] = 0xAA
@@ -112,17 +119,16 @@ class TDRClassNode[T](ClassNode[T]):
         version = read_context.settings.get(TDRSettings.VERSION, None)
 
         for member in self.members:
+            meta = cast(TDRMetadata, member.metadata)
             if (
                 version is not None
-                and (field_version := member.metadata.get("version", None)) is not None
+                and (field_version := meta.get("version", None)) is not None
                 and version <= field_version
             ):
                 read_context.state[member.name] = None
                 continue
 
-            if (
-                selector_name := member.metadata.get("selector_name", None)
-            ) is not None:
+            if (selector_name := meta.get("selector_name", None)) is not None:
                 read_context.state[member.name] = self._read_oneof(
                     reader, read_context, selector_name, member.node
                 )
@@ -131,7 +137,7 @@ class TDRClassNode[T](ClassNode[T]):
             read_context.state[member.name] = member.node.read_from(
                 reader, read_context
             )
-            if version is None and member.metadata.get("is_version", False):
+            if version is None and meta.get("is_version", False):
                 version = read_context.state[member.name]
                 read_context.settings[TDRSettings.VERSION] = version
 
@@ -161,9 +167,10 @@ class TDROneofClassNode[T](ClassNode[T]):
         del read_context.settings[TDRSettings.SELECTOR_ID]
 
         for member in self.members:
+            meta = cast(TDRMetadata, member.metadata)
             read_context.state[member.name] = (
                 member.node.read_from(reader, read_context)
-                if member.metadata["field_id"] == selector_id
+                if meta["field_id"] == selector_id
                 else None
             )
 
@@ -211,7 +218,10 @@ class TDRTLVClassNode[T](ClassNode[T]):
         return type(node) in [I8Node, I16Node, I32Node, I64Node]
 
     def read_from(self, reader: EndianedReaderIOBase, context: SerializationContext):
-        field_id_map = {member.metadata["field_id"]: member for member in self.members}
+        field_id_map = {
+            cast(TDRMetadata, member.metadata)["field_id"]: member
+            for member in self.members
+        }
 
         if not context.settings.get(TDRSettings.IS_NESTED, False):
             start_position = reader.tell()
@@ -301,13 +311,15 @@ class TDRTLVClassNode[T](ClassNode[T]):
                 if member_value is None:
                     continue
 
+                meta = cast(TDRMetadata, member.metadata)
+
                 type_id = self._get_type_id_for_node(member.node)
                 if use_varints and type_id.can_be_converted_to_varint():
                     type_id = TDRTLVTypeId.VARINT
 
-                message_size += TDRTLVTag(
-                    member.metadata["field_id"], type_id
-                ).write_to(message_writer, write_context)
+                message_size += TDRTLVTag(meta["field_id"], type_id).write_to(
+                    message_writer, write_context
+                )
 
                 match type_id:
                     case TDRTLVTypeId.VARINT:
