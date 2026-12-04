@@ -19,7 +19,7 @@ from ._tree import TreeNodeEntry
 
 class MapleClient(AbstractAsyncContextManager):
     _DEFAULT_PORT = 8085
-    _DEFAULT_ROUTE_INFO = UAPSpecifyIdRouteInfo(1, 1)
+    _DEFAULT_ROUTE_INFO = UAPSpecifyIdRouteInfo(2, 1)
     _DEFAULT_VERSION = Version()
 
     _uap: UAPConnection
@@ -72,13 +72,13 @@ class MapleClient(AbstractAsyncContextManager):
         )
         return DirServiceResult.parse(result)
 
-    async def get_all_server_dir_trees(self, open_id: str) -> DirServiceResult:
+    async def get_server_dirtree_all(self, open_id: str) -> DirServiceResult:
         return await self._invoke(
             DirServiceReq(self._game_id, open_id, 0),
             RequestCmd.kMethodGetSvrDirTreeAll,
         )
 
-    async def get_server_dir_tree(
+    async def get_server_dirtree_by_id(
         self, open_id: str, platform_id: int
     ) -> DirServiceResult:
         return await self._invoke(
@@ -93,7 +93,7 @@ class MapleClient(AbstractAsyncContextManager):
             DirServiceReq(
                 self._game_id, open_id, 0, req_leaf=DirLeafReq(platform_id, leaf_id)
             ),
-            RequestCmd.kMethodGetSvrDirTreeByID,
+            RequestCmd.kMethodGetSvrByIDs,
         )
 
     async def get_account_batch(
