@@ -1,6 +1,5 @@
 from typing import TYPE_CHECKING
 from dataclasses import dataclass
-from enum import Enum
 
 if TYPE_CHECKING:
     from typing import Annotated as custom
@@ -12,7 +11,6 @@ from bier.serialization import (
     u16,
     u32,
     u64,
-    i32,
     prefixed_length,
     static_length,
 )
@@ -24,23 +22,18 @@ from ..tdr import (
     TDRMetadata,
 )
 
+from ._tlv_structs import (
+    GCPCmd,
+    GCPEncryptMethod,
+    GCPRelayType,
+    GCPAuthType,
+    GCPCompressMethod,
+    GCPKeyMethod,
+    GCPPlatformId,
+)
 
-class TGCPCmd(u16, Enum):
-    NONE = 0
-    SYN = 0x1001
-    ACK = 0x1002
-    AUTH_REQ = 0x2001
-    AUTH_RESP = 0x2002
-    WAIT = 0x3002
-    DATA = 0x4013
-    TRANS_DATA = 0x4023
-    CSTOP = 0x5001
-    SSTOP = 0x5002
-    BINGO = 0x6002
-    AUTH_REFRESH_REQ = 0x7001
-    AUTH_REFRESH_NOTIFY = 0x7002
-    ROUTE_CHANGE = 0x8002
-    HEART_BEAT = 0x9001
+type gcp_bytes = custom[bytes, prefixed_length[u16]]
+type gcp_str = custom[str, prefixed_length[u16]]
 
 
 @dataclass(slots=True)
@@ -48,7 +41,7 @@ class TGCPBase(TDRBinarySerializable):
     magic: u16
     head_version: custom[u16, TDRMetadata(is_version=True)]
     body_version: u16
-    command: TGCPCmd
+    command: GCPCmd
     encrypted: u8
     sequence: u32
     head_len: u32
@@ -57,14 +50,14 @@ class TGCPBase(TDRBinarySerializable):
 
 @dataclass(slots=True)
 class TSF4GRawDHReq(TDRBinarySerializable):
-    a: custom[bytes, prefixed_length[u16]]
+    a: gcp_bytes
     p: custom[bytes, static_length[0x40]]
 
 
 @dataclass(slots=True)
 class TSF4GEncDHInfo(TDRBinarySerializable):
-    enc_method: u8
-    enc_info: custom[bytes, prefixed_length[u16]]
+    enc_method: GCPEncryptMethod
+    enc_info: gcp_bytes
 
 
 @dataclass(slots=True)
@@ -97,23 +90,23 @@ class TGCPRelay(TDRBinarySerializable):
 
 @dataclass(slots=True)
 class TGCPRelayReqBody(TDRBinarySerializable):
-    relay_type: u32
+    relay_type: GCPRelayType
     relay_info: TGCPRelay
 
 
 @dataclass(slots=True)
 class TSF4GAuthAppId(TDRBinarySerializable):
-    app_id: custom[bytes, prefixed_length[u16]]
+    app_id: gcp_bytes
 
 
 @dataclass(slots=True)
 class TSF4GAuthData(TDRBinarySerializable):
-    auth_info: custom[bytes, prefixed_length[u16]]
+    auth_info: gcp_bytes
 
 
 @dataclass(slots=True)
 class TGCPAuthReqContent(TDRBinarySerializable):
-    auth_type: u16
+    auth_type: GCPAuthType
     auth_app_id: TSF4GAuthAppId
     auth_data: TSF4GAuthData
 
@@ -121,7 +114,7 @@ class TGCPAuthReqContent(TDRBinarySerializable):
 @dataclass(slots=True)
 class TGCPAuthReqBody(TDRBinarySerializable):
     auth_content: TGCPAuthReqContent
-    trans_data: custom[bytes, prefixed_length[u16]]
+    trans_data: gcp_bytes
 
 
 @dataclass(slots=True)
@@ -167,23 +160,27 @@ class TSF4GSmallAccount(TDRBinarySerializable):
 
 @dataclass(slots=True)
 class TGCPSynHead(TDRBinarySerializable):
-    key_method: u8
+    key_method: GCPKeyMethod
     key_info: custom[TGCPKeyReq, TDRMetadata(selector_name="key_method")]
-    enc_method: u8
+    enc_method: GCPEncryptMethod
     service_id: u32
-    client_type: i32
+    client_type: GCPPlatformId
     account: TSF4GSmallAccount
     trans_mask: u32
     reserved_2: u32
     has_relay_info: u8
-    relay_req_info: TGCPRelayReqBody
+    relay_req_info: custom[
+        TGCPRelayReqBody | None, TDRMetadata(optional_flag="has_relay_info")
+    ]
     has_auth_info: u8
-    auth_req_info: TGCPAuthReqBody
+    auth_req_info: custom[
+        TGCPAuthReqBody | None, TDRMetadata(optional_flag="has_auth_info")
+    ]
     support_compress_method_list: u8
     route_flag: u8
     route_info: custom[TGCPRouteInfo, TDRMetadata(selector_name="route_flag")]
     reserved: u32
-    ctrace_id: custom[str, prefixed_length[u16]]
+    ctrace_id: gcp_str
 
 
 @dataclass(slots=True)
@@ -193,7 +190,7 @@ class TSF4GKey(TDRBinarySerializable):
 
 @dataclass(slots=True)
 class TSF4GRawDHRsp(TDRBinarySerializable):
-    b: custom[bytes, prefixed_length[u16]]
+    b: gcp_bytes
 
 
 @dataclass(slots=True)
@@ -205,9 +202,9 @@ class TGCPKeyRsp(TDROneofBinarySerializable):
 
 @dataclass(slots=True)
 class TGCPAckHead(TDRBinarySerializable):
-    key_method: u8
+    key_method: GCPKeyMethod
     key_info: custom[TGCPKeyRsp, TDRMetadata(selector_name="key_method")]
-    compress_method: u8
+    compress_method: GCPCompressMethod
     compress_limit: u32
     reserved: u32
 
@@ -225,7 +222,7 @@ class TGCPDataHead(TDRBinarySerializable):
 class TGCPTransDataHead(TDRBinarySerializable):
     trans_type: u32
     seq: u32
-    extend_data: custom[bytes, prefixed_length[u16]]
+    extend_data: gcp_bytes
     reserve_1: u32
     reserve_2: u32
 
@@ -241,14 +238,14 @@ class TGCPHeartBeatHead(TDRBinarySerializable):
 
 @dataclass(slots=True)
 class TGCPExtHead(TDROneofBinarySerializable):
-    syn: custom[TGCPSynHead | None, TDRMetadata(field_id=TGCPCmd.SYN)] = None
-    ack: custom[TGCPAckHead | None, TDRMetadata(field_id=TGCPCmd.ACK)] = None
-    data: custom[TGCPDataHead | None, TDRMetadata(field_id=TGCPCmd.DATA)] = None
+    syn: custom[TGCPSynHead | None, TDRMetadata(field_id=GCPCmd.SYN)] = None
+    ack: custom[TGCPAckHead | None, TDRMetadata(field_id=GCPCmd.ACK)] = None
+    data: custom[TGCPDataHead | None, TDRMetadata(field_id=GCPCmd.DATA)] = None
     trans_data: custom[
-        TGCPTransDataHead | None, TDRMetadata(field_id=TGCPCmd.TRANS_DATA)
+        TGCPTransDataHead | None, TDRMetadata(field_id=GCPCmd.TRANS_DATA)
     ] = None
     heart_beat: custom[
-        TGCPHeartBeatHead | None, TDRMetadata(field_id=TGCPCmd.HEART_BEAT)
+        TGCPHeartBeatHead | None, TDRMetadata(field_id=GCPCmd.HEART_BEAT)
     ] = None
 
 
@@ -261,26 +258,28 @@ class TGCPHead(TDRBinarySerializable):
 @dataclass(slots=True)
 class TGCPAuthRspBody(TDRBinarySerializable):
     account: TSF4GAccount
-    auth_type: u16
-    atk: custom[str, prefixed_length[u16]]
+    auth_type: GCPAuthType
+    atk: gcp_str
     atk_expire_in: u32
-    rtk: custom[str, prefixed_length[u16]]
+    rtk: gcp_str
     rtk_expire_in: u32
     auth_ex_data_version: u16
-    auth_ex_data: custom[str, prefixed_length[u16]]
+    auth_ex_data: gcp_str
 
 
 @dataclass(slots=True)
 class TGCPAckBody(TDRBinarySerializable):
     has_auth_info: u8
-    auth_result_info: TGCPAuthRspBody
-    trace_id: custom[str, prefixed_length[u16]]
+    auth_result_info: custom[
+        TGCPAuthRspBody | None, TDRMetadata(optional_flag="has_auth_info")
+    ]
+    trace_id: gcp_str
 
 
 @dataclass(slots=True)
 class TGCPAuthRefreshNotifyBody(TDRBinarySerializable):
-    auth_type: u16
-    atk: custom[str, prefixed_length[u16]]
+    auth_type: GCPAuthType
+    atk: gcp_str
     atk_expire_in: u32
 
 
@@ -292,7 +291,7 @@ class TGCPAuthRefreshReq(TDRBinarySerializable):
 @dataclass(slots=True)
 class TGCPBingoBody(TDRBinarySerializable):
     relay_info: TGCPRelay
-    compress_method: u8
+    compress_method: GCPCompressMethod
     compress_limit: u32
     trans_mask: u32
     reserve_1: u32
@@ -328,26 +327,26 @@ class TGCPWaitBody(TDRBinarySerializable):
 
 @dataclass(slots=True)
 class TGCPBody(TDROneofBinarySerializable):
-    ack: custom[TGCPAckBody | None, TDRMetadata(field_id=TGCPCmd.ACK)] = None
-    auth_req: custom[TGCPAuthReqBody | None, TDRMetadata(field_id=TGCPCmd.AUTH_REQ)] = (
+    ack: custom[TGCPAckBody | None, TDRMetadata(field_id=GCPCmd.ACK)] = None
+    auth_req: custom[TGCPAuthReqBody | None, TDRMetadata(field_id=GCPCmd.AUTH_REQ)] = (
         None
     )
-    auth_rsp: custom[
-        TGCPAuthRspBody | None, TDRMetadata(field_id=TGCPCmd.AUTH_RESP)
+    auth_resp: custom[
+        TGCPAuthRspBody | None, TDRMetadata(field_id=GCPCmd.AUTH_RESP)
     ] = None
-    wait: custom[TGCPWaitBody | None, TDRMetadata(field_id=TGCPCmd.WAIT)] = None
-    cstop: custom[TGCPCStopBody | None, TDRMetadata(field_id=TGCPCmd.CSTOP)] = None
-    sstop: custom[TGCPSStopBody | None, TDRMetadata(field_id=TGCPCmd.SSTOP)] = None
-    bingo: custom[TGCPBingoBody | None, TDRMetadata(field_id=TGCPCmd.BINGO)] = None
+    wait: custom[TGCPWaitBody | None, TDRMetadata(field_id=GCPCmd.WAIT)] = None
+    cstop: custom[TGCPCStopBody | None, TDRMetadata(field_id=GCPCmd.CSTOP)] = None
+    sstop: custom[TGCPSStopBody | None, TDRMetadata(field_id=GCPCmd.SSTOP)] = None
+    bingo: custom[TGCPBingoBody | None, TDRMetadata(field_id=GCPCmd.BINGO)] = None
     auth_refresh_req: custom[
-        TGCPAuthRefreshReq | None, TDRMetadata(field_id=TGCPCmd.AUTH_REFRESH_REQ)
+        TGCPAuthRefreshReq | None, TDRMetadata(field_id=GCPCmd.AUTH_REFRESH_REQ)
     ] = None
     auth_refresh_notify: custom[
         TGCPAuthRefreshNotifyBody | None,
-        TDRMetadata(field_id=TGCPCmd.AUTH_REFRESH_NOTIFY),
+        TDRMetadata(field_id=GCPCmd.AUTH_REFRESH_NOTIFY),
     ] = None
     route_change: custom[
-        TGCPRouteChangeBody | None, TDRMetadata(field_id=TGCPCmd.ROUTE_CHANGE)
+        TGCPRouteChangeBody | None, TDRMetadata(field_id=GCPCmd.ROUTE_CHANGE)
     ] = None
 
 
@@ -360,8 +359,20 @@ class TSF4GO2Token(TDRBinarySerializable):
 
 
 type TSF4GO2TokenBig = (
-    TSF4GO2Token  # we don't do length checks, for big the buffer is 3072 bytes vs. 256
+    TSF4GO2Token  # we don't do length checks for big the buffer is (3072 bytes vs. 256)
 )
+
+
+@dataclass(slots=True)
+class TSF4GO2UnifiedAuth(TDRBinarySerializable):
+    has_atk: u8
+    atk: custom[TSF4GO2TokenBig | None, TDRMetadata(optional_flag="has_atk")]
+    has_rtk: u8
+    rtk: custom[TSF4GO2Token | None, TDRMetadata(optional_flag="has_rtk")]
+    has_code: u8
+    code: custom[TSF4GO2Token | None, TDRMetadata(optional_flag="has_code")]
+    has_rsv: u8
+    rsv: custom[TSF4GO2Token | None, TDRMetadata(optional_flag="has_rsv")]
 
 
 if __name__ == "__main__":
