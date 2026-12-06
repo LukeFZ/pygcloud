@@ -96,6 +96,20 @@ class GCPServerType(u8, Enum):
     TCP = 1
 
 
+class GCPPlatformId(u32, Enum):
+    PC = 0
+    UNKNOWN = 100
+    ANDROID = 101
+    IOS = 102
+    MAC = 103
+    WINDOWS = 104
+    LINUX = 105
+    SWITCH = 110
+    PS = 120
+    XBOX = 130
+    HARMONY = 140
+
+
 @dataclass(slots=True)
 class GCPBase(TDRTLVBinarySerializable):
     magic: custom[u16, TDRMetadata(field_id=1)]
@@ -212,7 +226,7 @@ class GCPSynHead(TDRTLVBinarySerializable):
     enc_method: custom[GCPEncryptMethod, TDRMetadata(field_id=3)]
     game_id: custom[i64, TDRMetadata(field_id=4)]
     unit_id: custom[i32, TDRMetadata(field_id=5)]
-    client_type: custom[u32, TDRMetadata(field_id=6)]
+    client_type: custom[GCPPlatformId, TDRMetadata(field_id=6)]
     account: custom[TSF4GAccount, TDRMetadata(field_id=7)]
     has_relay_info: custom[u8, TDRMetadata(field_id=8)]
     relay_req_info: custom[GCPRelayReqBody | None, TDRMetadata(field_id=9)]
@@ -388,7 +402,7 @@ if __name__ == "__main__":
                 GCPEncryptMethod.NONE,
                 0,
                 0,
-                0,
+                GCPPlatformId.PC,
                 TSF4GAccount(GCPAccountType.NONE, 0, TSF4GIDValue(none=0), 0),
                 0,
                 GCPRelayReqBody(0, GCPRelay(0, "", 0, 0, GCPServerType.TBUS, "")),

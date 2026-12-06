@@ -60,7 +60,7 @@ class GCloudGCPConnection(AbstractAsyncContextManager):
     _key_method: _tlv_structs.GCPKeyMethod
     _enc_method: _tlv_structs.GCPEncryptMethod
     _unit_id: int
-    _client_type: int
+    _client_type: _tlv_structs.GCPPlatformId
     _route_info: _tlv_structs.GCPRouteInfo
 
     _account: _tlv_structs.TSF4GAccount
@@ -83,7 +83,7 @@ class GCloudGCPConnection(AbstractAsyncContextManager):
 
     _on_data_callback: Callable[[bytes], None] | None
 
-    _debug = True
+    _debug: bool = False
 
     def __init__(self, url: str, port: int, game_id: int, game_key: str):
         self._url = url
@@ -95,7 +95,7 @@ class GCloudGCPConnection(AbstractAsyncContextManager):
         self._key_method = _tlv_structs.GCPKeyMethod.NONE
         self._enc_method = _tlv_structs.GCPEncryptMethod.NONE
         self._unit_id = 2
-        self._client_type = 202
+        self._client_type = _tlv_structs.GCPPlatformId.ANDROID
         self._route_info = _tlv_structs.GCPRouteInfo(
             name_route_info=_tlv_structs.SpecifyNameRouteInfo("QueryAddrSvr")
         )
