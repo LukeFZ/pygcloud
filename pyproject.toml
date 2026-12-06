@@ -7,7 +7,7 @@ name = "pygcloud"
 dynamic = ["version"]
 description = 'Python implementations of GCloud services and file types.'
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = "==3.14"
 license = "MIT"
 keywords = []
 authors = [
