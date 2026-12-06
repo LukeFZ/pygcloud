@@ -12,7 +12,6 @@ import anyio
 
 from . import _tlv_structs
 from ._cipher import Cipher, AESCipher
-from ._structs import TGCPCmd
 from ..util import Counter
 
 
@@ -156,7 +155,7 @@ class GCloudGCPConnection(AbstractAsyncContextManager):
 
         return data
 
-    async def _receive_message(self):
+    async def _receive_message(self) -> GCPMessage:
         assert self._connection is not None
 
         header_part = await self._receive_exactly(5)
@@ -180,7 +179,7 @@ class GCloudGCPConnection(AbstractAsyncContextManager):
         msg = GCPMessage(False, header, body, None)
         return self._process_message(msg)
 
-    def _process_message(self, msg: GCPMessage):
+    def _process_message(self, msg: GCPMessage) -> GCPMessage:
         if msg.body is None:
             return msg
 
@@ -192,7 +191,7 @@ class GCloudGCPConnection(AbstractAsyncContextManager):
             msg.body = self._cipher.decrypt(msg.body)
             body_decrypted = True
 
-        if (msg.head.base.command != TGCPCmd.DATA) and body_decrypted:
+        if (msg.head.base.command != _tlv_structs.GCPCmd.DATA) and body_decrypted:
             msg.parsed_body = _tlv_structs.GCPBody.from_bytes(
                 msg.body, GCPMessage.ENDIANNESS
             )
@@ -205,7 +204,7 @@ class GCloudGCPConnection(AbstractAsyncContextManager):
 
     async def _send_message(
         self,
-        command: TGCPCmd,
+        command: _tlv_structs.GCPCmd,
         extend: _tlv_structs.GCPExtHead,
         body: bytes | _tlv_structs.TDRTLVBinarySerializable | None = None,
     ):
@@ -270,18 +269,24 @@ class GCloudGCPConnection(AbstractAsyncContextManager):
         else:
             assert False, self._route_info
 
-        await self._send_message(TGCPCmd.SYN, _tlv_structs.GCPExtHead(syn=syn_head))
+        await self._send_message(
+            _tlv_structs.GCPCmd.SYN, _tlv_structs.GCPExtHead(syn=syn_head)
+        )
 
     async def _send_auth_req(self, timestamp: int):
         # this doesn't seem to be verified? at least for QueryAddrSvr
         game_token_material = f"{self._game_id}HA{self._game_key}HA{timestamp}"
         game_token = hashlib.sha1(game_token_material.encode()).hexdigest()
         body = _tlv_structs.GCPAuthReqBody(
-            0, game_token, timestamp, "", _tlv_structs.O2AuthData("", "")
+            _tlv_structs.GCPAuthType.NONE,
+            game_token,
+            timestamp,
+            "",
+            _tlv_structs.O2AuthData("", ""),
         )
 
         await self._send_message(
-            TGCPCmd.AUTH_REQ, _tlv_structs.GCPExtHead(auth_req=0), body
+            _tlv_structs.GCPCmd.AUTH_REQ, _tlv_structs.GCPExtHead(auth_req=0), body
         )
 
     def _handle_ack(self, ack: _tlv_structs.GCPAckHead):
@@ -342,14 +347,15 @@ class GCloudGCPConnection(AbstractAsyncContextManager):
         await self._send_syn()
         ack = await self._receive_message()
         assert (
-            ack.head.base.command == TGCPCmd.ACK and ack.head.extend.ack is not None
+            ack.head.base.command == _tlv_structs.GCPCmd.ACK
+            and ack.head.extend.ack is not None
         ), f"invalid message for ack received: {ack}"
         self._handle_ack(ack.head.extend.ack)
 
         await self._send_auth_req(ack.head.base.timestamp)
         auth_resp = await self._receive_message()
         assert (
-            auth_resp.head.base.command == TGCPCmd.AUTH_RESP
+            auth_resp.head.base.command == _tlv_structs.GCPCmd.AUTH_RESP
             and auth_resp.parsed_body is not None
             and auth_resp.parsed_body.auth_resp is not None
         ), f"invalid message for auth resp received: {auth_resp}"
@@ -357,7 +363,7 @@ class GCloudGCPConnection(AbstractAsyncContextManager):
 
         bingo = await self._receive_message()
         assert (
-            bingo.head.base.command == TGCPCmd.BINGO
+            bingo.head.base.command == _tlv_structs.GCPCmd.BINGO
             and bingo.parsed_body is not None
             and bingo.parsed_body.bingo is not None
         ), f"invalid message for bingo received: {bingo}"
@@ -373,28 +379,30 @@ class GCloudGCPConnection(AbstractAsyncContextManager):
         while self._connection is not None:
             msg = await self._receive_message()
             match msg.head.base.command:
-                case TGCPCmd.SSTOP:
+                case _tlv_structs.GCPCmd.SSTOP:
                     assert (
                         msg.parsed_body is not None
                         and msg.parsed_body.sstop is not None
                     ), msg
                     await self._handle_sstop(msg.parsed_body.sstop)
-                case TGCPCmd.ROUTE_CHANGE:
+                case _tlv_structs.GCPCmd.ROUTE_CHANGE:
                     assert (
                         msg.parsed_body is not None
                         and msg.parsed_body.route_change is not None
                     ), msg
                     self._handle_route_change(msg.parsed_body.route_change)
-                case TGCPCmd.AUTH_REFRESH_NOTIFY:
+                case _tlv_structs.GCPCmd.AUTH_REFRESH_NOTIFY:
                     assert False, f"got unsupported auth refresh in gcloud gcp: {msg}"
-                case TGCPCmd.DATA:
+                case _tlv_structs.GCPCmd.DATA:
                     assert msg.head.extend.data is not None and msg.body is not None, (
                         msg
                     )
                     self._handle_data(msg.body)
 
     async def _close_connection(self):
-        await self._send_message(TGCPCmd.CSTOP, _tlv_structs.GCPExtHead(cstop=0))
+        await self._send_message(
+            _tlv_structs.GCPCmd.CSTOP, _tlv_structs.GCPExtHead(cstop=0)
+        )
 
     async def send_with_route(
         self,
@@ -425,7 +433,7 @@ class GCloudGCPConnection(AbstractAsyncContextManager):
         payload = message_id.to_bytes(4, "big") + data
 
         await self._send_message(
-            TGCPCmd.DATA, _tlv_structs.GCPExtHead(data=data_head), payload
+            _tlv_structs.GCPCmd.DATA, _tlv_structs.GCPExtHead(data=data_head), payload
         )
 
     # used for pebble
