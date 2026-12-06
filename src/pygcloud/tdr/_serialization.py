@@ -82,6 +82,7 @@ class TDRMetadata(TypedDict):
     version: NotRequired[int]
     selector_name: NotRequired[str]
     is_version: NotRequired[bool]
+    optional_flag: NotRequired[str]
 
 
 @dataclass(frozen=True)
@@ -128,6 +129,14 @@ class TDRClassNode[T](ClassNode[T]):
                 read_context.state[member.name] = None
                 continue
 
+            if (optional_name := meta.get("optional_flag", None)) is not None:
+                flag: int = read_context.state[optional_name]
+                if flag == 0:
+                    read_context.state[member.name] = None
+                    continue
+
+                assert flag == 1, ("read invalid optional flag", optional_name, flag)
+
             if (selector_name := meta.get("selector_name", None)) is not None:
                 read_context.state[member.name] = self._read_oneof(
                     reader, read_context, selector_name, member.node
@@ -152,7 +161,21 @@ class TDRClassNode[T](ClassNode[T]):
         size = 0
 
         for member in self.members:
-            field_value = getattr(value, member.name)
+            meta = cast(TDRMetadata, member.metadata)
+            field_value: object | None = getattr(value, member.name)
+
+            if (optional_name := meta.get("optional_flag", None)) is not None:
+                flag: int = getattr(value, optional_name)
+
+                if flag == 0:
+                    assert field_value is None, (
+                        "optional flag unset but value present?",
+                        optional_name,
+                    )
+                    continue
+
+                assert flag == 1, ("invalid optional flag", optional_name, flag)
+
             size += member.node.write_to(field_value, writer, write_context)
 
         return size
